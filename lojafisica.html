@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QRShop - Loja Física</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="assets/css/auth.css">
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen flex items-center justify-center p-4">
+
+  <div class="max-w-md w-full bg-white rounded-xl shadow-lg p-6">
+    <h1 class="text-2xl font-bold text-gray-800 mb-2">Loja Física - QRShop</h1>
+    <p class="text-gray-600 mb-6">Siga os passos abaixo:</p>
+
+    <div class="space-y-4">
+      <p><b>1.</b> Abra o scanner de QR Code.</p>
+      <p><b>2.</b> Escaneie o QR Code do produto.</p>
+      <p><b>3.</b> Adicione ao carrinho ou finalize.</p>
+      <p><b>4.</b> Mostre o token ao funcionário.</p>
+    </div>
+
+    <button onclick="openScanner()" class="w-full bg-blue-500 text-white py-2 rounded-lg mt-6">
+      Abrir Scanner
+    </button>
+
+    <a href="index.html" class="block w-full mt-6 border border-gray-300 py-2 rounded-lg">
+      Voltar
+    </a>
+  </div>
+
+  <!-- Simulação do Scanner -->
+  <div id="qr-scanner" class="hidden fixed inset-0 flex items-center justify-center bg-black bg-opacity-70">
+    <div class="bg-white rounded-lg p-6 text-center">
+      <h2 class="text-xl font-bold mb-4">Scanner de QR Code</h2>
+      <div class="border-2 border-dashed border-gray-400 rounded-lg mb-4 h-64 flex items-center justify-center">
+        <p class="text-gray-600">Área do scanner (simulação)</p>
+      </div>
+      <button onclick="closeScanner()" class="w-full bg-red-500 text-white py-2 rounded-lg">
+        Fechar
+      </button>
+    </div>
+  </div>
+
+<link rel="stylesheet" href="assets/css/auth.css">
+</body>
+<script src="assets/js/auth.js"></script>
+</html>

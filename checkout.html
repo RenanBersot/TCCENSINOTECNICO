@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finalizar Compra - QRShop</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://js.stripe.com/v3/"></script>
+    <link rel="stylesheet" href="assets/css/base.css">
+    <link rel="stylesheet" href="assets/css/components.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-100">
+
+    <header class="bg-white shadow-sm">
+        <div class="container mx-auto px-4 py-4">
+            <a href="loja.html" class="text-2xl font-extrabold tracking-tight text-indigo-600">QRShop - Checkout</a>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8">
+        <form id="checkoutForm" class="grid md:grid-cols-2 gap-8 lg:gap-12">
+            
+            <div class="bg-white p-8 rounded-lg shadow-md">
+                <section>
+                    <h2 class="text-xl font-bold text-gray-800 mb-4 border-b pb-3">1. Endereço de Entrega</h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+                        <div class="sm:col-span-2">
+                            <label for="nome" class="block text-sm font-medium text-gray-700">Nome Completo</label>
+                            <input type="text" id="nome" name="nome" required class="input w-full mt-1">
+                        </div>
+                        <div>
+                            <label for="cep" class="block text-sm font-medium text-gray-700">CEP</label>
+                            <input type="text" id="cep" name="cep" required class="input w-full mt-1">
+                        </div>
+                        <div>
+                            <label for="rua" class="block text-sm font-medium text-gray-700">Rua</label>
+                            <input type="text" id="rua" name="rua" required class="input w-full mt-1">
+                        </div>
+                        <div>
+                            <label for="numero" class="block text-sm font-medium text-gray-700">Número</label>
+                            <input type="text" id="numero" name="numero" required class="input w-full mt-1">
+                        </div>
+                        <div>
+                            <label for="bairro" class="block text-sm font-medium text-gray-700">Bairro</label>
+                            <input type="text" id="bairro" name="bairro" required class="input w-full mt-1">
+                        </div>
+                    </div>
+                </section>
+
+                </div>
+            
+            <div class="bg-white p-8 rounded-lg shadow-md h-fit">
+                <h2 class="text-xl font-bold text-gray-800 mb-4 border-b pb-3">Resumo do Pedido</h2>
+                <div id="resumo-carrinho" class="space-y-3 my-4">
+                    </div>
+                <div class="border-t pt-4">
+                    <div class="flex justify-between text-lg font-semibold">
+                        <span>Total</span>
+                        <span id="resumo-total">R$ 0,00</span>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-full mt-6 btn-lg">
+                        Finalizar e Pagar
+                    </button>
+                </div>
+            </div>
+        </form>
+    </main>
+
+<script src="assets/js/api.js"></script>
+<script src="assets/js/cart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const stripePublicKey = 'pk_test_51S6AHhRWHvUl9JOdyuuh18rjm7K2YuMG2HlBB7YJEirH3rLKynWBAgwky1BJ7uug0pbh6jzNarF50RsN8mi4wHDl00WVaNjVMj';
+        const stripe = Stripe(stripePublicKey);
+
+        const user = JSON.parse(localStorage.getItem("currentUser"));
+        if (!user) {
+            alert("Você precisa estar logado para finalizar a compra.");
+            window.location.href = "loja.html";
+            return;
+        }
+
+        const nomeInput = document.getElementById('nome');
+        if(nomeInput) nomeInput.value = user.nome || '';
+        
+        const resumoContainer = document.getElementById('resumo-carrinho');
+        const resumoTotal = document.getElementById('resumo-total');
+        if (window.Cart && resumoContainer && resumoTotal) {
+            const fmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+            resumoTotal.textContent = fmt.format(window.Cart.total());
+            resumoContainer.innerHTML = window.Cart.items.map(it => `
+                <div class="flex justify-between text-sm">
+                    <span>${it.qtd}x ${it.nome}</span>
+                    <span>${fmt.format(it.preco * it.qtd)}</span>
+                </div>
+            `).join('');
+        }
+        
+        const checkoutForm = document.getElementById('checkoutForm');
+        checkoutForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const tipoCompra = sessionStorage.getItem('tipoCompra') || 'online';
+            
+            const pedidoData = {
+                cliente_id: user.id,
+                itens: window.Cart.items,
+                tipo_compra: tipoCompra
+            };
+
+            try {
+                const sessionData = await window.api.postJSON('api/criar_sessao_pagamento.php', pedidoData);
+                const sessionId = sessionData.id;
+                const { error } = await stripe.redirectToCheckout({ sessionId: sessionId });
+                if (error) {
+                    alert("Erro ao redirecionar para o pagamento: " + error.message);
+                }
+            } catch (error) {
+                console.error("Falha ao criar a sessão de pagamento:", error);
+                alert("Não foi possível iniciar o processo de pagamento. Tente novamente.");
+            }
+        });
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+:root {
+  --brand: #4f46e5; /* indigo-600 */
+  --brand-700: #4338ca;
+  --bg: #f9fafb;
+  --text: #111827;
+  --muted: #6b7280;
+  --ring: rgba(79,70,229,.25);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--text); }
+.container { max-width: 1200px; }
+.no-scrollbar::-webkit-scrollbar { display:none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }

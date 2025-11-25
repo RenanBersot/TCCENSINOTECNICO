@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QRShop - Cadastro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="assets/css/auth.css">
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen flex items-center justify-center p-4">
+
+    <div class="max-w-md w-full bg-white rounded-xl shadow-lg p-8 fade-in">
+        <h1 class="text-2xl font-bold text-gray-800 text-center mb-6">Crie sua Conta</h1>
+
+        <form id="signupForm" class="space-y-4">
+            <div>
+                <label for="signup-name" class="block text-sm font-medium text-gray-700">Nome Completo</label>
+                <input type="text" id="signup-name" required class="w-full border px-3 py-2 rounded-lg">
+            </div>
+            <div>
+                <label for="signup-email" class="block text-sm font-medium text-gray-700">E-mail</label>
+                <input type="email" id="signup-email" required class="w-full border px-3 py-2 rounded-lg">
+            </div>
+            <div>
+    <label for="signup-password" class="block text-sm font-medium text-gray-700">Senha</label>
+    <div class="relative">
+        <input type="password" id="signup-password" required class="w-full pl-3 pr-10 py-2 border border-gray-300 rounded-lg">
+        <button type="button" onclick="togglePassword('signup-password', this)" class="absolute inset-y-0 right-0 pr-3 flex items-center">
+            <i class="fas fa-eye text-gray-400"></i>
+        </button>
+    </div>
+</div>
+<div>
+    <label for="signup-confirm-password" class="block text-sm font-medium text-gray-700">Confirmar Senha</label>
+    <div class="relative">
+        <input type="password" id="signup-confirm-password" required class="w-full pl-3 pr-10 py-2 border border-gray-300 rounded-lg">
+        <button type="button" onclick="togglePassword('signup-confirm-password', this)" class="absolute inset-y-0 right-0 pr-3 flex items-center">
+            <i class="fas fa-eye text-gray-400"></i>
+        </button>
+    </div>
+</div>
+            <div class="flex items-center">
+                <input id="terms" type="checkbox" required class="mr-2">
+                <label for="terms" class="text-sm text-gray-700">Concordo com os termos</label>
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-blue-500 text-white py-2 rounded-lg">Cadastrar</button>
+            </div>
+        </form>
+
+        <p class="text-center text-sm text-gray-600 mt-4">
+            Já tem conta? <a href="login.html" class="text-blue-500">Voltar ao login</a>
+        </p>
+    </div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <script src="assets/js/supabaseClient.js"></script>
+
+    <script src="assets/js/auth.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Lógica para o formulário de CADASTRO
+            const signupForm = document.getElementById('signupForm');
+            if (signupForm) {
+                signupForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const name = document.getElementById('signup-name').value;
+                    const email = document.getElementById('signup-email').value;
+                    const password = document.getElementById('signup-password').value;
+                    
+                    try {
+                        await signUp(name, email, password);
+                        window.location.href = 'login.html';
+                    } catch (error) {
+                        console.error("Falha no processo de registo.", error);
+                    }
+                });
+            }
+
+            // Lógica para o formulário de LOGIN
+            const loginForm = document.getElementById('loginForm');
+            if (loginForm) {
+                loginForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const email = document.getElementById('login-email').value;
+                    const password = document.getElementById('login-password').value;
+                    try {
+                        await signIn(email, password);
+                        window.location.href = 'escolha.html';
+                    } catch (error) {
+                        console.error("Falha no processo de login.", error);
+                    }
+                });
+            }
+        });
+    // Função para alternar a visualização da senha
+    function togglePassword(inputId, btn) {
+        const input = document.getElementById(inputId);
+        const icon = btn.querySelector('i');
+        if (input.type === "password") {
+            input.type = "text";
+            icon.classList.remove('fa-eye');
+            icon.classList.add('fa-eye-slash');
+        } else {
+            input.type = "password";
+            icon.classList.remove('fa-eye-slash');
+            icon.classList.add('fa-eye');
+        }
+    }
+    </script>
+</body>
+</html>

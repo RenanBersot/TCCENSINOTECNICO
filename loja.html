@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QRShop • Loja Online</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/loja.css">
+  
+  <style>
+    #authModal { transition: opacity 0.2s ease; }
+    #authModal.hidden { opacity: 0; pointer-events: none; }
+    .auth-tab.active { border-color: var(--brand); color: var(--brand); }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+  <header class="bg-white shadow-sm sticky top-0 z-40">
+    <div class="container mx-auto px-4 py-3 flex items-center gap-4">
+    <a id="logoHome" href="#" class="text-xl font-extrabold tracking-tight text-indigo-600">QRShop</a>
+      <div class="flex-1">
+        <label class="sr-only" for="searchInput">Buscar produtos</label>
+        <div class="relative">
+          <input id="searchInput" type="search" placeholder="Buscar produtos..." class="input input-search pl-10 w-full" />
+          <svg class="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 opacity-60" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="1.8" d="m21 21-4.3-4.3M17 10.5A6.5 6.5 0 1 1 4 10.5a6.5 6.5 0 0 1 13 0Z"/></svg>
+        </div>
+      </div>
+      <div class="flex items-center gap-4">
+        <button id="cartBtn" class="btn btn-outline relative">
+          <i class="fas fa-shopping-cart"></i>
+          <span id="cartCount" class="badge">0</span>
+        </button>
+        <div id="auth-area">
+          <button id="open-auth-modal-btn" class="btn btn-primary">
+            <i class="fas fa-user-circle mr-2"></i>
+            Entrar ou Cadastrar
+          </button>
+          <div id="user-menu" class="hidden relative">
+            <button id="user-menu-button" class="flex items-center gap-2 text-sm font-semibold text-gray-700 hover:text-indigo-600">
+                <img id="user-avatar" src="" alt="Avatar" class="w-8 h-8 rounded-full border-2 border-gray-200">
+                <span>Olá, <span id="user-name"></span></span>
+                <i class="fas fa-chevron-down text-xs"></i>
+            </button>
+            <div id="user-menu-dropdown" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-50">
+                <a href="conta.html" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Minha Conta</a>
+                <a href="#" id="header-logout-btn" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Sair</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <nav class="border-t bg-white">
+      <div class="container mx-auto px-4">
+      <ul id="categoriesNav" class="flex gap-2 overflow-x-auto py-2 no-scrollbar">
+        </ul>
+      </div>
+    </nav>
+</header>
+  <main class="container mx-auto px-4 py-6">
+    <div id="statusBar" class="text-sm text-gray-500 mb-3"></div>
+    <section id="productGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></section>
+</main>
+  <div id="productModal" class="modal hidden">
+    <div class="modal-overlay" data-close-modal></div>
+    <div class="modal-card">
+      <button class="modal-close" data-close-modal>&times;</button>
+      <div id="modalContent"></div>
+    </div>
+</div>
+  <aside id="cartDrawer" class="drawer">
+    <div class="drawer-overlay" data-close-drawer></div>
+    <div class="drawer-panel">
+        <div class="flex items-center justify-between p-4 border-b">
+          <h3 class="text-lg font-semibold">Seu Carrinho</h3>
+          <button class="icon-btn" data-close-drawer>&times;</button>
+        </div>
+        <div id="cartItems" class="p-4 space-y-3"></div>
+        <div class="p-4 border-t">
+          <div class="flex items-center justify-between mb-3">
+            <span class="font-medium">Total</span>
+            <span id="cartTotal" class="font-bold">R$ 0,00</span>
+          </div>
+          <button id="checkoutBtn" class="btn btn-primary w-full">Finalizar Compra</button>
+        </div>
+    </div>
+  </aside>
+  <div id="authModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 hidden">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-md relative">
+      <button id="close-auth-modal-btn" class="absolute top-3 right-4 text-gray-400 hover:text-gray-600 text-2xl">
+        &times;
+      </button>
+      <div class="flex border-b">
+        <button id="tab-login" class="auth-tab flex-1 py-4 font-semibold text-gray-500 border-b-2 border-transparent active">
+          ENTRAR
+        </button>
+        <button id="tab-cadastro" class="auth-tab flex-1 py-4 font-semibold text-gray-500 border-b-2 border-transparent">
+          CADASTRAR
+        </button>
+      </div>
+      <div class="p-6">
+        <div id="login-form-container">
+          <h2 class="text-lg font-semibold text-center text-gray-800 mb-4">Acesse sua conta</h2>
+          <form id="loginFormModal" class="space-y-4">
+            <div>
+              <label for="login-email" class="block text-sm font-medium text-gray-700">E-mail</label>
+              <input type="email" id="login-email" required class="input w-full mt-1">
+            </div>
+            <div>
+              <label for="login-password" class="block text-sm font-medium text-gray-700">Senha</label>
+              <div class="relative">
+                <input type="password" id="login-password" required class="input w-full mt-1 pr-10">
+                <button type="button" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600" onclick="togglePasswordModal('login-password', this)">
+                  <i class="fas fa-eye"></i>
+                </button>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary w-full">Entrar</button>
+          </form>
+        </div>
+        <div id="signup-form-container" class="hidden">
+          <h2 class="text-lg font-semibold text-center text-gray-800 mb-4">Crie sua conta</h2>
+          <form id="signupFormModal" class="space-y-4">
+            <div>
+              <label for="signup-name" class="block text-sm font-medium text-gray-700">Nome Completo</label>
+              <input type="text" id="signup-name" required class="input w-full mt-1">
+            </div>
+            <div>
+              <label for="signup-email" class="block text-sm font-medium text-gray-700">E-mail</label>
+              <input type="email" id="signup-email" required class="input w-full mt-1">
+            </div>
+            <div>
+              <label for="signup-password" class="block text-sm font-medium text-gray-700">Senha</label>
+              <div class="relative">
+                <input type="password" id="signup-password" required class="input w-full mt-1 pr-10" placeholder="Mínimo 6 caracteres">
+                <button type="button" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600" onclick="togglePasswordModal('signup-password', this)">
+                  <i class="fas fa-eye"></i>
+                </button>
+              </div>
+            </div>
+            <div>
+              <label for="signup-confirm-password" class="block text-sm font-medium text-gray-700">Confirmar Senha</label>
+              <div class="relative">
+                <input type="password" id="signup-confirm-password" required class="input w-full mt-1 pr-10">
+                <button type="button" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600" onclick="togglePasswordModal('signup-confirm-password', this)">
+                  <i class="fas fa-eye"></i>
+                </button>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary w-full">Criar Conta</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="toast-notification" class="toast"></div>
+
+<script src="assets/js/supabaseClient.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/cart.js"></script>
+<script src="assets/js/loja.js"></script>
+
+  <script>
+    function togglePasswordModal(inputId, btn) {
+        const input = document.getElementById(inputId);
+        const icon = btn.querySelector('i');
+        if (input.type === "password") {
+            input.type = "text";
+            icon.classList.remove('fa-eye');
+            icon.classList.add('fa-eye-slash');
+        } else {
+            input.type = "password";
+            icon.classList.remove('fa-eye-slash');
+            icon.classList.add('fa-eye');
+        }
+    }
+  </script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // ... (partes 1, 2, 3 - sem alteração) ...
+        const authArea = document.getElementById('auth-area');
+        const openAuthBtn = document.getElementById('open-auth-modal-btn');
+        const userMenu = document.getElementById('user-menu');
+        const userMenuButton = document.getElementById('user-menu-button');
+        const userMenuDropdown = document.getElementById('user-menu-dropdown');
+        const logoutBtn = document.getElementById('header-logout-btn');
+        const authModal = document.getElementById('authModal');
+        const closeAuthBtn = document.getElementById('close-auth-modal-btn');
+        const tabLogin = document.getElementById('tab-login');
+        const tabCadastro = document.getElementById('tab-cadastro');
+        const loginFormContainer = document.getElementById('login-form-container');
+        const signupFormContainer = document.getElementById('signup-form-container');
+        const loginForm = document.getElementById('loginFormModal');
+        const signupForm = document.getElementById('signupFormModal');
+        const user = JSON.parse(localStorage.getItem("currentUser"));
+        
+        if (user) {
+            openAuthBtn.classList.add('hidden');
+            userMenu.classList.remove('hidden');
+            document.getElementById('user-avatar').src = user.avatar_url || 'https://api.dicebear.com/8.x/initials/svg?seed=User';
+            document.getElementById('user-name').textContent = user.nome ? user.nome.split(' ')[0] : 'Utilizador';
+            userMenuButton.addEventListener('click', () => {
+                userMenuDropdown.classList.toggle('hidden');
+            });
+            logoutBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                logout();
+            });
+        } else {
+            openAuthBtn.classList.remove('hidden');
+            userMenu.classList.add('hidden');
+            openAuthBtn.addEventListener('click', () => {
+                authModal.classList.remove('hidden');
+            });
+        }
+        function closeAuthModal() {
+            authModal.classList.add('hidden');
+        }
+        closeAuthBtn.addEventListener('click', closeAuthModal);
+        authModal.addEventListener('click', (e) => {
+            if (e.target === authModal) closeAuthModal();
+        });
+        tabLogin.addEventListener('click', () => {
+            tabLogin.classList.add('active');
+            tabCadastro.classList.remove('active');
+            loginFormContainer.classList.remove('hidden');
+            signupFormContainer.classList.add('hidden');
+        });
+        tabCadastro.addEventListener('click', () => {
+            tabCadastro.classList.add('active');
+            tabLogin.classList.remove('active');
+            signupFormContainer.classList.remove('hidden');
+            loginFormContainer.classList.add('hidden');
+        });
+
+        // --- 4. Lógica do Modal de Autenticação ---
+        
+        // [BLOCO CORRIGIDO] Submeter Formulário de LOGIN
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            
+            try {
+                await signIn(email, password); // Função do auth.js
+                closeAuthModal();
+                
+                // [CORREÇÃO] Em vez de recarregar, redireciona para a página de escolha
+                window.location.href = 'index.html'; 
+                
+            } catch (error) {
+                console.error("Falha no processo de login.", error);
+            }
+        });
+        
+        // [BLOCO ATUALIZADO] Submeter Formulário de CADASTRO
+        signupForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('signup-name').value;
+            const email = document.getElementById('signup-email').value;
+            const password = document.getElementById('signup-password').value;
+            const confirmPassword = document.getElementById('signup-confirm-password').value;
+
+            if (password !== confirmPassword) {
+                alert('As senhas não coincidem. Por favor, tente novamente.');
+                return;
+            }
+            if (password.length < 6) {
+                alert('A senha deve ter pelo menos 6 caracteres.');
+                return;
+            }
+            
+            try {
+                await signUp(name, email, password); // Função do auth.js
+                
+                tabLogin.click();
+                loginForm.reset();
+                signupForm.reset();
+            } catch (error) {
+                console.error("Falha no processo de registo.", error);
+            }
+        });
+    });
+</script>
+</body>
+</html>

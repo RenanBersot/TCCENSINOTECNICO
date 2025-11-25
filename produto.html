@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QRShop • Detalhes do Produto</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/loja.css">
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+  <header class="bg-white shadow-sm sticky top-0 z-40">
+    <div class="container mx-auto px-4 py-3 flex items-center gap-4">
+      <a id="logoHome" href="loja.html" class="text-xl font-extrabold tracking-tight text-indigo-600">QRShop</a>
+      <div class="flex-1"></div>
+      <div class="flex items-center gap-4">
+        <button id="cartBtn" class="btn btn-outline relative">
+          <i class="fas fa-shopping-cart"></i>
+          <span id="cartCount" class="badge">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main class="container mx-auto px-4 py-6">
+    <div class="bg-white p-6 rounded-lg shadow-md max-w-4xl mx-auto">
+      <div class="grid md:grid-cols-2 gap-6 lg:gap-8">
+        <div>
+          <img id="productImage" src="https://via.placeholder.com/600x600.png?text=Carregando..." alt="Imagem do Produto" class="w-full rounded-lg object-cover">
+        </div>
+        <div>
+          <span id="productCategory" class="text-sm font-semibold text-indigo-600">Categoria</span>
+          <h1 id="productName" class="text-3xl font-bold text-gray-900 mt-1">Carregando...</h1>
+          <p id="productPrice" data-price="0" class="text-3xl font-light text-gray-800 mt-2">R$ 0,00</p>
+          <div class="border-t my-4"></div>
+          <p id="productDescription" class="text-gray-600 mb-4">Carregando detalhes...</p>
+          <form id="productForm" data-product-id="">
+            <div class="flex items-center gap-3 mb-4">
+              <label for="productQtd" class="text-sm font-medium">Qtd:</label>
+              <input type="number" id="productQtd" value="1" min="1" class="input w-20 text-center">
+            </div>
+            <button type="submit" class="btn btn-primary w-full btn-lg">
+              <i class="fas fa-shopping-cart mr-2"></i>
+              Adicionar ao Carrinho
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+  <aside id="cartDrawer" class="drawer">
+    <div class="drawer-overlay" data-close-drawer></div>
+    <div class="drawer-panel">
+        <div class="flex items-center justify-between p-4 border-b">
+          <h3 class="text-lg font-semibold">Seu Carrinho</h3>
+          <button class="icon-btn" data-close-drawer>&times;</button>
+        </div>
+        <div id="cartItems" class="p-4 space-y-3"></div>
+        <div class="p-4 border-t">
+          <div class="flex items-center justify-between mb-3">
+            <span class="font-medium">Total</span>
+            <span id="cartTotal" class="font-bold">R$ 0,00</span>
+          </div>
+          <button id="checkoutBtn" class="btn btn-primary w-full">Finalizar Compra</button>
+        </div>
+    </div>
+  </aside>
+  <div id="toast-notification" class="toast"></div>
+
+  <script src="assets/js/supabaseClient.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/cart.js"></script> <script src="assets/js/loja.js"></script> 
+
+  <script>
+    async function carregarDetalhesProduto() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const id = urlParams.get('id');
+      if (!id) {
+        document.getElementById('productName').textContent = "Produto não encontrado";
+        return null;
+      }
+      try {
+        const produto = await window.api.getJSON(`api/produto_detalhes.php?id=${id}`);
+        document.getElementById('productName').textContent = produto.nome;
+        document.getElementById('productCategory').textContent = produto.categoria_nome || 'Sem Categoria';
+        document.getElementById('productDescription').textContent = produto.descricao;
+        document.getElementById('productImage').src = produto.imagem || 'https://via.placeholder.com/600x600.png?text=Sem+Imagem';
+        const preco = parseFloat(produto.preco);
+        document.getElementById('productPrice').textContent = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(preco);
+        document.getElementById('productPrice').dataset.price = preco;
+        document.getElementById('productForm').dataset.productId = produto.id;
+        return produto;
+      } catch (error) {
+        console.error("Erro ao carregar produto:", error);
+        document.getElementById('productName').textContent = "Erro ao carregar produto";
+        return null;
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        const urlParams = new URLSearchParams(window.location.search);
+        const flow = urlParams.get('flow'); // 'fisico' ou null
+
+        const produto = await carregarDetalhesProduto();
+        
+        const form = document.getElementById('productForm');
+        const button = form.querySelector('button[type="submit"]');
+
+        if (flow === 'fisico') {
+            sessionStorage.setItem('tipoCompra', 'fisica');
+            button.innerHTML = '<i class="fas fa-bolt mr-2"></i> Comprar Direto e Retirar';
+            
+            const newForm = form.cloneNode(true);
+            form.parentNode.replaceChild(newForm, form);
+
+            newForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                
+                if (produto) {
+                    const qtd = parseInt(document.getElementById('productQtd').value) || 1;
+                    window.Cart.clear();
+                    window.Cart.add(produto.id, produto.nome, parseFloat(produto.preco), qtd, produto.imagem);
+                    window.location.href = 'checkout.html'; 
+                }
+            });
+        }
+    });
+  </script>
+
+</body>
+</html>

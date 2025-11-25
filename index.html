@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QRShop - Escolha de Compra</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="assets/css/auth.css">
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen flex items-center justify-center p-4">
+
+<div class="max-w-md w-full bg-white rounded-xl shadow-lg p-8 text-center">
+    <h1 class="text-2xl font-bold text-gray-800 mb-6">Como deseja comprar?</h1>
+
+    <a href="loja.html" id="link-fisica" class="block w-full bg-blue-500 hover:bg-blue-600 text-white py-3 rounded-lg mb-3">
+    Comprar na Loja Física (Scanear QR Code)
+    </a>
+    
+    <a href="loja.html" id="link-online" class="block w-full bg-green-500 hover:bg-green-600 text-white py-3 rounded-lg">
+    Comprar Online (Entrega)
+    </a>
+
+    <button id="logout-btn" class="block w-full mt-6 border border-gray-300 py-2 rounded-lg text-gray-600 hover:bg-gray-100">
+    Sair
+    </button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/supabaseClient.js"></script>
+<script src="assets/js/auth.js"></script>
+<script>
+    const user = JSON.parse(localStorage.getItem("currentUser"));
+    if (!user) {
+        window.location.href = 'loja.html';
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const linkFisica = document.getElementById('link-fisica');
+        const linkOnline = document.getElementById('link-online');
+
+        // Define o modo "fisica"
+        if (linkFisica) {
+            linkFisica.addEventListener('click', () => {
+                sessionStorage.setItem('tipoCompra', 'fisica');
+            });
+        }
+        // Define o modo "online" (limpando)
+        if (linkOnline) {
+            linkOnline.addEventListener('click', () => {
+                sessionStorage.removeItem('tipoCompra');
+            });
+        }
+
+        const logoutBtn = document.getElementById('logout-btn');
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                logout();
+            });
+        }
+    });
+</script>
+</body>
+</html>
